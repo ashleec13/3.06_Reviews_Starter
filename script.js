@@ -55,6 +55,7 @@ async function loadReviews() {
 //   function showReviews(reviews)
 //   async function startReviews()
 // ---------------------------------------------------------------
+
 function showReviews(reviews) {
   if (reviews.length === 0) {
     summary.textContent = "";
@@ -63,29 +64,51 @@ function showReviews(reviews) {
   }
 
   let totalRating = 0;
-  reviewsBox.forEach(function (review) {
+  reviews.forEach(function (review) {
     totalRating += review.rating;
   });
 
   const averageRating = totalRating / reviews.length;
-  summary.textContent = average + " out of 5 stars from ||" + reviews.length + " reviews";
+  summary.textContent = averageRating + " out of 5 stars from " + reviews.length + " reviews";
 
   let html = "";
   reviews.forEach(function (review) {
     html += `<div class="review">
-    <h3>${clean(review.name)}</h3>
-    <span class = "stars" aria-label="${review.rating} out of 5 stars">${stars(review.rating)}</span>
-    <p>${stars(review.rating)}</p>
-    <p>${clean(review.text)}</p>
-    <p class="date">${clean(review.date)}</p>
-  </div>`;
- </article>
+      <h3>${clean(review.name)}</h3>
+      <span class="stars" aria-label="${review.rating} out of 5 stars">${stars(review.rating)}</span>
+      <p>${clean(review.text)}</p>
+      <p class="date">${clean(review.date)}</p>
+    </div>`;
   });
+
   reviewsBox.innerHTML = html;
+}
+
+async function startReviews() {
+  try {
+    const reviews = await loadReviews();
+    showReviews(reviews);
+  } catch (error) {
+    reviewsBox.innerHTML = "<p>Sorry, there was an error loading the reviews.</p>";
+  }
+}
 // ---------------------------------------------------------------
 // STEP 3: POST one new review
 //   async function sendReview(review)
 // ---------------------------------------------------------------
+async function sendReview(review) {
+  const response = await fetch(API, {
+    method: "POST",
+    body: JSON.stringify(review),
+  }
+
+  if(!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+  const result = await response.json();
+  if (reply.result !== "success") {
+    throw new Error(`API error! result: ${result.result}`);
+  }
 
 
 
@@ -93,11 +116,24 @@ function showReviews(reviews) {
 // STEP 4: the form: check it, send it, then GET the list again
 //   async function postReview(event)
 // ---------------------------------------------------------------
+async function postReview(event) {
+  event.preventDefault();
 
+  const review = {
+    name: dociment.getElementById("name").value.trim(),
+    rating: document.getElementById("rating").value.trim(),
+    comment: document.getElementById("comment").value.trim(),
+    date: new Date().toISOString(),
+  };
+
+  if (!review.name === "" || !review.rating || !review.comment) {
+    showMessage("Please fill in all fields.", "error");
+    return;
+  }
 
 
 // ---------------------------------------------------------------
 // Start it up (uncomment as we finish each step)
 // ---------------------------------------------------------------
-// startReviews();
+startReviews();
 // form.addEventListener("submit", postReview);
